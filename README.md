@@ -1,4 +1,3 @@
-
 # SentinelScan
 
 **A Hybrid Application Security Assessment Platform**
@@ -30,32 +29,38 @@ SentinelScan aims to simplify this process by integrating multiple security scan
 ## Planned Features
 
 ### 1. Source Code Security Analysis (SAST)
+
 - Java and JavaScript/TypeScript support.
 - Static code analysis using Semgrep.
 - Custom security detection rules.
 - Identification of common injection vulnerabilities and insecure coding practices.
 
 ### 2. Secret Detection
+
 - Hardcoded passwords, API keys, tokens, and private keys.
 - Secret detection using Gitleaks and custom rules.
 
 ### 3. Software Composition Analysis (SCA)
+
 - Identify vulnerable third-party dependencies.
 - Detect known vulnerabilities using dependency analysis tools.
 - Map findings to relevant CVEs and severity information.
 
 ### 4. Dynamic Application Security Testing (DAST)
+
 - URL-based web application assessment.
 - Passive security analysis using OWASP ZAP Baseline.
 - Detection of selected web security misconfigurations.
 
 ### 5. Unified Vulnerability Management
+
 - Centralized findings from different scanners.
 - Finding classification and deduplication.
 - Severity and confidence assessment.
 - CWE and OWASP category mapping.
 
 ### 6. AI-Assisted Security Insights
+
 - Explain identified vulnerabilities in understandable language.
 - Provide remediation suggestions.
 - Generate human-readable security reports.
@@ -69,18 +74,18 @@ SentinelScan aims to simplify this process by integrating multiple security scan
 
 ## Technology Stack
 
-| Component | Technology |
-|---|---|
-| Frontend | React, TypeScript |
-| Backend | Node.js, Express, TypeScript |
-| Database | PostgreSQL |
-| ORM | Prisma |
-| Job Queue | Redis, BullMQ |
-| Containerization | Docker |
-| Static Analysis | Semgrep |
-| Secret Detection | Gitleaks |
-| Dependency Analysis | OWASP Dependency-Check |
-| Dynamic Testing | OWASP ZAP Baseline |
+| Component           | Technology                   |
+| ------------------- | ---------------------------- |
+| Frontend            | React, TypeScript            |
+| Backend             | Node.js, Express, TypeScript |
+| Database            | PostgreSQL                   |
+| ORM                 | Prisma                       |
+| Job Queue           | Redis, BullMQ                |
+| Containerization    | Docker                       |
+| Static Analysis     | Semgrep                      |
+| Secret Detection    | Gitleaks                     |
+| Dependency Analysis | OWASP Dependency-Check       |
+| Dynamic Testing     | OWASP ZAP Baseline           |
 
 ## Project Architecture
 
