@@ -1,0 +1,14 @@
+node_modules/
+
+# Environment variables
+.env
+
+# Generated Prisma Client
+/src/generated/prisma/
+/generated/prisma/
+
+# Automatically downloaded AI assistant skills
+.agents/
+.claude/
+.windsurf/
+skills-lock.json

@@ -1,0 +1,338 @@
+// Prisma Client configuration
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// PostgreSQL database
+datasource db {
+  provider = "postgresql"
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum TargetType {
+  ZIP
+  URL
+  GIT_REPOSITORY
+  LOCAL_APPLICATION
+}
+
+// ==========================================
+// USER
+// ==========================================
+
+model User {
+  id           String  @id @default(uuid()) @db.Uuid
+  name         String?
+  email        String  @unique
+  passwordHash String
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  projects        Project[]
+  uploadedTargets Target[]
+  reports         Report[]
+
+  @@map("users")
+}
+
+// ==========================================
+// PROJECT
+// ==========================================
+
+model Project {
+  id          String  @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+
+  userId String @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targets     Target[]
+  assessments Assessment[]
+  reports     Report[]
+
+  @@index([userId])
+  @@map("projects")
+}
+
+// ==========================================
+// TARGET
+// ==========================================
+
+model Target {
+  id   String     @id @default(uuid()) @db.Uuid
+  name String
+  type TargetType
+
+  // Type-specific configuration.
+  // Do not store passwords or access tokens here.
+  configuration Json?
+
+  projectId    String @db.Uuid
+  uploadedById String @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploadedBy  User         @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  assessments Assessment[]
+
+  @@unique([id, projectId])
+  @@index([projectId])
+  @@index([uploadedById])
+  @@map("targets")
+}
+
+// ==========================================
+// ASSESSMENT
+// ==========================================
+
+enum AssessmentStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+
+  @@map("assessment_status")
+}
+
+enum ScanJobStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+
+  @@map("scan_job_status")
+}
+
+enum ScannerType {
+  SEMGREP
+  GITLEAKS
+  DEPENDENCY_CHECK
+  ZAP_BASELINE
+
+  @@map("scanner_type")
+}
+
+enum Severity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+
+  @@map("severity")
+}
+
+enum EvidenceType {
+  CODE
+  SECRET
+  DEPENDENCY
+  HTTP_REQUEST
+  HTTP_RESPONSE
+  CONFIGURATION
+  OTHER
+
+  @@map("evidence_type")
+}
+
+enum ReportType {
+  INDIVIDUAL
+  CONSOLIDATED
+
+  @@map("report_type")
+}
+
+enum ReportFormat {
+  PDF
+  JSON
+
+  @@map("report_format")
+}
+
+model Assessment {
+  id     String           @id @default(uuid()) @db.Uuid
+  status AssessmentStatus @default(PENDING)
+
+  projectId String @db.Uuid
+  targetId  String @db.Uuid
+
+  startedAt   DateTime? @db.Timestamptz(6)
+  completedAt DateTime? @db.Timestamptz(6)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  target  Target  @relation(fields: [targetId, projectId], references: [id, projectId], onDelete: Cascade)
+
+  scanJobs ScanJob[]
+  findings Finding[]
+  reports  ReportAssessment[]
+
+  @@index([projectId])
+  @@index([targetId])
+  @@index([status])
+  @@map("assessments")
+}
+
+model ScanJob {
+  id          String        @id @default(uuid()) @db.Uuid
+  scannerType ScannerType
+  status      ScanJobStatus @default(PENDING)
+
+  assessmentId String @db.Uuid
+
+  // Retry tracking
+  attemptNumber Int     @default(1)
+  retryOfId     String? @db.Uuid
+
+  startedAt   DateTime? @db.Timestamptz(6)
+  completedAt DateTime? @db.Timestamptz(6)
+
+  errorMessage String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  // Links each retry to its previous attempt.
+  retryOf ScanJob?  @relation("ScanJobRetries", fields: [retryOfId], references: [id], onDelete: SetNull)
+  retries ScanJob[] @relation("ScanJobRetries")
+
+  findings FindingScanJob[]
+
+  @@unique([assessmentId, scannerType, attemptNumber])
+  @@index([assessmentId])
+  @@index([status])
+  @@index([retryOfId])
+  @@map("scan_jobs")
+}
+
+model Finding {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String
+  description String?
+  severity    Severity
+  confidence  Float?
+
+  owaspCategory String?
+  cweId         String?
+
+  remediation     String?
+  detectionSource String?
+
+  assessmentId String @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  evidence FindingEvidence[]
+  scanJobs FindingScanJob[]
+
+  @@index([assessmentId])
+  @@index([severity])
+  @@index([cweId])
+  @@map("findings")
+}
+
+model Evidence {
+  id         String       @id @default(uuid()) @db.Uuid
+  type       EvidenceType
+  content    String
+  location   String?
+  lineNumber Int?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  findings FindingEvidence[]
+  reports  ReportEvidence[]
+
+  @@map("evidence")
+}
+
+model FindingEvidence {
+  findingId  String @db.Uuid
+  evidenceId String @db.Uuid
+
+  finding  Finding  @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  evidence Evidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@id([findingId, evidenceId])
+  @@index([evidenceId])
+  @@map("finding_evidence")
+}
+
+model FindingScanJob {
+  findingId String @db.Uuid
+  scanJobId String @db.Uuid
+
+  finding Finding @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  scanJob ScanJob @relation(fields: [scanJobId], references: [id], onDelete: Cascade)
+
+  @@id([findingId, scanJobId])
+  @@index([scanJobId])
+  @@map("finding_scan_jobs")
+}
+
+model Report {
+  id       String       @id @default(uuid()) @db.Uuid
+  type     ReportType
+  format   ReportFormat
+  filePath String?
+
+  projectId   String @db.Uuid
+  createdById String @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User    @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  assessments ReportAssessment[]
+  evidence    ReportEvidence[]
+
+  @@index([projectId])
+  @@index([createdById])
+  @@map("reports")
+}
+
+model ReportAssessment {
+  reportId     String @db.Uuid
+  assessmentId String @db.Uuid
+
+  report     Report     @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@id([reportId, assessmentId])
+  @@index([assessmentId])
+  @@map("report_assessments")
+}
+
+model ReportEvidence {
+  reportId   String @db.Uuid
+  evidenceId String @db.Uuid
+
+  report   Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  evidence Evidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@id([reportId, evidenceId])
+  @@index([evidenceId])
+  @@map("report_evidence")
+}

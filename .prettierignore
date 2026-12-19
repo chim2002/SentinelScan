@@ -5,3 +5,10 @@ coverage
 .next
 package-lock.json
 .github/modernize/.runtime/
+# Generated Prisma clients
+**/generated/
+
+# Automatically downloaded AI assistant skills
+**/.agents/
+**/.claude/
+**/.windsurf/
